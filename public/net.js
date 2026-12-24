@@ -1,26 +1,54 @@
-// Standalone online duels. The browser talks to this site's own server over
-// WebSocket when it can, and falls back to HTTP polling. Each player still owns
+// Standalone online duels. The browser talks to the duel server over
+// WebSocket when it can, and falls back to HTTP polling. The duel server is
+// this page's own address, or on GitHub Pages the one the play link names
+// (see link.js). Each player still owns
 // movement and decides local hits so dodges stay instant. Round wins, shots,
 // boosts, rematches, and disconnects are confirmed by the server.
 const JOIN_MS=25000,POLL_MS=50;
 const net={
- api:true,state:'off',room:null,code:'',host:false,foe:null,quick:false,
+ api:true,state:'off',base:'',remote:false,lastLook:0,room:null,code:'',host:false,foe:null,quick:false,
  m:1,lost:0,foeLost:0,shots:[],n:0,seen:new Set,last:0,tick:0,k:0,info:null,on:()=>{},
  token:'',slot:0,ws:null,http:false,pending:new Map,nonce:0,eventAck:0,seenShots:new Set,
  joinUntil:0,joinTimer:0,away:false,snapshot:null,wantRematch:false,resultWait:null,
  gear(){return{name:gear.name.slice(0,12),col:gear.col,hat:gear.hat,band:gear.band}},
  async init(){
-  try{await this.connect()}catch{this.http=true}
-  try{const hello=await this.rpc({op:'hello',gear:this.gear()});this.token=hello.token;sessionStorage.setItem('rbw-token',this.token)}catch(e){this.set('none');return}
-  this.set('idle');
+  if(this.starting)return;this.starting=true;
+  try{await this.start()}finally{this.starting=false}
+ },
+ async start(){
+  this.set('off');
+  if(this.ws){const old=this.ws;this.ws=null;old.onclose=null;try{old.close()}catch{}}
   const code=new URLSearchParams(location.search).get('code');
-  if(code&&/^[a-z0-9]{4}$/i.test(code)){
-   this.invite=code.toLowerCase();
-   queueMicrotask(()=>{if(typeof openInvite==='function')openInvite(this.invite)});
+  if(!this.invite&&code&&/^[a-z0-9]{4}$/i.test(code))this.invite=code.toLowerCase();
+  const asleep=()=>{this.set('none',this.remote?'asleep':'');if(this.invite)queueMicrotask(()=>{if(typeof screen==='function')screen('online')})};
+  const meta=document.querySelector('meta[name="rbw-play-link"]')?.getAttribute('content')||null;
+  const where=await RBWLink.findServer(location,meta);
+  this.remote=where.remote;this.base=where.base||'';this.lastLook=Date.now();
+  if(this.remote&&!this.base){asleep();return}
+  try{await this.connect()}catch{this.http=true}
+  try{const hello=await this.rpc({op:'hello',gear:this.gear()});this.token=hello.token;sessionStorage.setItem('rbw-token',this.token)}catch(e){asleep();return}
+  this.set('idle');
+  if(this.invite){
+   const invite=this.invite;this.invite='';
+   queueMicrotask(()=>{if(typeof openInvite==='function')openInvite(invite)});
   }
  },
+ // The duel server's address may have changed (a new tunnel). Read the play
+ // link again, at most every 30 seconds. True if the address changed.
+ async refreshBase(){
+  if(!this.remote||Date.now()-this.lastLook<30000)return false;
+  this.lastLook=Date.now();
+  const meta=document.querySelector('meta[name="rbw-play-link"]')?.getAttribute('content')||null;
+  const where=await RBWLink.findServer(location,meta).catch(()=>null);
+  if(where?.base&&where.base!==this.base){this.base=where.base;return true}
+  return false;
+ },
+ wsUrl(){
+  if(this.base)return this.base.replace(/^http/,'ws')+'/ws';
+  return(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+ },
  async connect(){
-  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+  const url=this.wsUrl();
   await new Promise((resolve,reject)=>{
    let done=false;const ws=new WebSocket(url);
    const t=setTimeout(()=>{if(!done){done=true;try{ws.close()}catch{}reject(new Error('ws timeout'))}},1800);
@@ -38,9 +66,12 @@ const net={
  },
  reconnectSoon(){
   if(this.reconnecting)return;this.reconnecting=true;
+  let tries=0;
   const tryAgain=async()=>{
+   tries++;
+   if(this.remote&&tries%4===0)await this.refreshBase();
    try{await this.connect();if(this.token)await this.rpc({op:'resume',token:this.token,gear:this.gear()});this.reconnecting=false}
-   catch{setTimeout(tryAgain,700)}
+   catch{setTimeout(tryAgain,Math.min(5000,700*Math.ceil(tries/4)))}
   };
   setTimeout(tryAgain,250);
  },
@@ -54,7 +85,7 @@ const net={
     this.ws.send(JSON.stringify(payload));
    });
   }
-  return fetch('/api/duel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}).then(async r=>{
+  return fetch((this.base||'')+'/api/duel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}).catch(e=>{this.refreshBase();throw e}).then(async r=>{
    const msg=await r.json().catch(()=>({ok:false,error:'Could not reach the duel server.'}));
    if(!r.ok||msg.ok===false)throw Object.assign(new Error(msg.error||'fail'),msg);
    return msg;
@@ -63,9 +94,12 @@ const net={
  set(s,why=''){this.state=s;this.on(s,why)},
  async hostGame(){await this.enter(true)},
  async joinGame(code){this.joinCode=String(code||'').toLowerCase();await this.enter(false,this.joinCode)},
- async quickMatch(){this.quick=true;this.set('search');try{const r=await this.rpc({op:'quick'});this.takeRoom(r.room);if(r.room?.status==='waiting')this.set('search');}catch(e){this.quick=false;this.set('fail',e.message||'Could not start a quick match.')}},
+ // A dropped socket outside a duel is not reopened by itself: reopen it before
+ // starting one (on Pages this also picks up a new tunnel address).
+ async ensureWs(){if(this.ws&&this.ws.readyState===1)return;if(!this.http||this.remote)try{await this.refreshBase();await this.connect()}catch{}},
+ async quickMatch(){this.quick=true;this.set('search');await this.ensureWs();try{const r=await this.rpc({op:'quick'});this.takeRoom(r.room);if(r.room?.status==='waiting')this.set('search');}catch(e){this.quick=false;this.set('fail',e.message||'Could not start a quick match.')}},
  async enter(host,code){
-  await this.leave(true);this.set(host?'opening':this.quick?'search':'joining');
+  await this.leave(true);this.set(host?'opening':this.quick?'search':'joining');await this.ensureWs();
   this.joinUntil=performance.now()+JOIN_MS;this.host=!!host;
   try{
    const r=host?await this.rpc({op:'host'}):await this.rpc({op:'join',code:String(code||'').toLowerCase()});

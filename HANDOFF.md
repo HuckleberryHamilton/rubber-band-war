@@ -1,5 +1,9 @@
 # Handoff: put Rubber band war online for phones
 
+> **Update, 24 December:** the code changes and Windows scripts in Step 3 are built.
+> See [WINDOWSSERV/README.md](WINDOWSSERV/README.md). The phone checklist at the end still applies.
+> The port is 8390, not 3000 (3000 is a common port for other dev servers).
+
 Written 24 December 2026 for the Claude session that picks this up.
 
 ## The goal

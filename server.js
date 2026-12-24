@@ -1,16 +1,23 @@
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { handleDuel } from "./lib/http.js";
 import { handleOp, sweep } from "./lib/duel.js";
+import { closeDb } from "./lib/db.js";
+import { parseAllowed, originAllowed, corsHeaders } from "./lib/origin.js";
 
 const root = fileURLToPath(new URL("./public", import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "0.0.0.0";
 
 const MAX_BODY = 16_384;
+// Pages allowed to use the duel server (see lib/origin.js). Empty = any.
+const allowed = parseAllowed(process.env.ALLOWED_ORIGINS);
+// Which version is running, for the Windows updater (it sets RBW_BUILD).
+const BUILD = process.env.RBW_BUILD || "dev";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -74,6 +81,20 @@ async function handleRequest(req, res) {
     return;
   }
   if (url.pathname === "/api/duel" || url.pathname === "/api/health") {
+    // The game page may live on GitHub Pages while this server sits behind a
+    // tunnel, so these two answer allowed pages on other addresses too.
+    const origin = req.headers.origin;
+    const cors = corsHeaders(origin, allowed);
+    if (!originAllowed(origin, allowed)) {
+      res.writeHead(403, { "content-type": "application/json; charset=utf-8", vary: "Origin" });
+      res.end(JSON.stringify({ ok: false, error: "This page may not use the duel server." }));
+      return;
+    }
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, cors);
+      res.end();
+      return;
+    }
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) {
       if (typeof v === "string") headers.set(k, v);
@@ -97,9 +118,9 @@ async function handleRequest(req, res) {
       body: req.method === "GET" || req.method === "HEAD" ? undefined : body,
     });
     const response = url.pathname === "/api/health"
-      ? new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } })
+      ? new Response(JSON.stringify({ ok: true, app: "rubber-band-war", build: BUILD, pid: process.pid }), { headers: { "content-type": "application/json", "cache-control": "no-store" } })
       : await handleDuel(request);
-    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.writeHead(response.status, { ...Object.fromEntries(response.headers), ...cors });
     res.end(Buffer.from(await response.arrayBuffer()));
     return;
   }
@@ -116,7 +137,12 @@ const server = createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: "/ws", maxPayload: MAX_BODY });
+const wss = new WebSocketServer({
+  server,
+  path: "/ws",
+  maxPayload: MAX_BODY,
+  verifyClient: ({ origin }) => originAllowed(origin, allowed),
+});
 wss.on("connection", (socket) => {
   socket.isAlive = true;
   // Without this listener, a malformed frame would crash the process. ws closes the socket itself.
@@ -156,11 +182,25 @@ server.listen(port, host, () => {
   console.log(`Rubber band war listening on http://127.0.0.1:${port}`);
 });
 
+// The Windows supervisor asks for a clean stop by creating STOP_FILE (a
+// signal from one Windows program to another kills without warning).
+const stopFile = process.env.STOP_FILE || "";
+const stopWatch = stopFile ? setInterval(() => { if (existsSync(stopFile)) shutdown(); }, 1000) : null;
+
+let stopping = false;
 function shutdown() {
+  if (stopping) return;
+  stopping = true;
   clearInterval(heartbeat);
   clearInterval(sweeper);
+  if (stopWatch) clearInterval(stopWatch);
+  for (const socket of wss.clients) socket.terminate();
   wss.close();
-  server.close(() => process.exit(0));
+  // open sockets would keep server.close waiting: give it a moment, then go
+  const done = () => closeDb().finally(() => process.exit(0));
+  const late = setTimeout(done, 3000);
+  server.close(() => { clearTimeout(late); done(); });
+  server.closeAllConnections?.();
 }
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);

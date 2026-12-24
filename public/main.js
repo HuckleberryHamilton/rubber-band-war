@@ -110,9 +110,9 @@ function openInvite(code){screen('online');$('code').value=String(code).toUpperC
 function netUI(s,why){
  const box=$('nb'),r=store.get('net',[0,0]);$('nr').textContent=r[0]+r[1]?`Online record: ${r[0]} won, ${r[1]} lost`:'';
  const stop=()=>btn('Cancel','soft',()=>net.leave());$('codeform').hidden=!(s==='idle'||s==='fail'||s==='gone');
- const T1={off:'Connecting…',none:'Live duels need the game server. Reload the page, or play the ladder.',search:'Looking for an opponent. Anyone on Quick match can pair with you.',opening:'Opening a duel…',joining:why||'Joining…',hosting:'Tell your friend this code, or send the invite link:',matched:'Opponent found!',fail:why,gone:'Your opponent left.'}[s]??'Quick match pairs you with anyone here now. Or start a private duel and share the code or invite link.';
+ const T1={off:'Connecting…',none:why==='asleep'?'Online duels are asleep right now: the duel server is off. The ladder and bots still work.':'Online duels could not reach the game server. The ladder and bots still work.',search:'Looking for an opponent. Anyone on Quick match can pair with you.',opening:'Opening a duel…',joining:why||'Joining…',hosting:'Tell your friend this code, or send the invite link:',matched:'Opponent found!',fail:why,gone:'Your opponent left.'}[s]??'Quick match pairs you with anyone here now. Or start a private duel and share the code or invite link.';
  $('nt').textContent=T1;$('ncode').hidden=s!=='hosting';$('ncode').textContent=net.code.toUpperCase();$('nshare').hidden=s!=='hosting';
- box.replaceChildren(...(['idle','fail','gone'].includes(s)?[btn('Quick match','go',()=>net.quickMatch()),btn('Create private duel','soft',()=>net.hostGame(false))]:['search','opening','joining','hosting'].includes(s)?[stop()]:[]))}
+ box.replaceChildren(...(s==='none'?[btn('Look again','go',()=>net.init())]:['idle','fail','gone'].includes(s)?[btn('Quick match','go',()=>net.quickMatch()),btn('Create private duel','soft',()=>net.hostGame(false))]:['search','opening','joining','hosting'].includes(s)?[stop()]:[]))}
 net.on=(s,why='')=>{
  if(s==='lobby')return;netWhy=why;
  if(s==='matched'){round=1;start({kind:'net',room:Object.keys(ROOMS)[hash(net.code)%3],...net.info});return}

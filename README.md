@@ -21,10 +21,14 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 npm test
 ```
 
+`npm test` includes a browser test that needs Chrome. `npm run test:server` runs everything else, and is what the Windows server and GitHub run before an update goes live.
+
 ## Online play
 
-The browser talks to this app's own `/api/duel` server, with WebSocket on `/ws` when the host supports it. Rooms, shots, boosts, rematches, and disconnect grace live on the server so two phones or browsers can duel without Claude.
+Duels go through the duel server's `/api/duel`, with WebSocket on `/ws` when it can. Rooms, shots, boosts, rematches, and disconnect grace live on the server so two phones or browsers can duel without Claude.
+
+When `server.js` serves the page, the duel server is the page's own address. On GitHub Pages the page reads the server's current address from `server.json` on the `play-link` branch (`public/link.js`), which the PC hosting duels keeps up to date.
 
 ## Putting it online
 
-See [HANDOFF.md](HANDOFF.md) for the plan: GitHub, a Cloudflare tunnel from a Windows PC, and phone testing.
+The game page is published to GitHub Pages on every push to `main`. Online duels are served from a Windows PC through a free Cloudflare quick tunnel: see [WINDOWSSERV/README.md](WINDOWSSERV/README.md). [HANDOFF.md](HANDOFF.md) is the plan this was built from, plus the phone checklist.
