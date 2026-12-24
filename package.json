@@ -1,0 +1,24 @@
+{
+  "name": "rubber-band-war",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rubber band war — a 3D desk duel with standalone online multiplayer.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "node scripts/migrate.mjs",
+    "test": "node --test --test-concurrency=1 test/bugs.test.js test/duel.test.js test/server.test.js test/browser.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "pg": "^8.16.3",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "playwright": "^1.55.0"
+  }
+}
