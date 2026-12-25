@@ -2,6 +2,10 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Rubber band war</title>
 <meta name="claude:search" content="A one-thumb 3D action game played in portrait on a phone, seen over your character's shoulder. Two desk erasers duel in real time, flicking to dodge or duck and pulling back a rubber band to fire over books and mugs. It has an eight-rival ladder, unlockable gear, floating boosts, practice bots and live online duels by quick match or code. A slingshot dueling arcade game.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Band war">
+<link rel="apple-touch-icon" href="emai-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A one-thumb 3D rubber-band duel on a desk. Play the ladder, practice against bots, or challenge a friend online with a room code or invite link.">
 <meta property="og:title" content="Rubber band war">
@@ -70,7 +74,7 @@ input{height:48px;border-radius:14px;background:var(--soft);padding:0 14px;width
 <section id="s-online" hidden><div class="top"><h2>Online duel</h2><button data-go="home">Back</button></div><p id="nt"></p><div id="ncode" hidden></div><div id="nshare" hidden><button class="share" id="nsharebtn" type="button">Share invite link</button><span id="nshareok" hidden>Invite link copied</span></div><div class="rows" id="nb"></div><form id="codeform"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" aria-label="Duel code"><button class="soft">Join</button></form><p id="nr"></p></section>
 <section id="s-gear" hidden><div class="top"><h2>Gear</h2><button data-go="home">Done</button></div><label for="nm">Name shown online</label><input id="nm" maxlength="12" autocomplete="off"><label>Eraser</label><div class="opts" id="gs"></div><label>Color</label><div class="opts" id="gc"></div><label>Hat</label><div class="opts" id="gh"></div><label>Band</label><div class="opts" id="gb"></div><p>Win on the ladder to unlock more.</p></section>
 <section id="s-result" hidden><h1 id="rt"></h1><p id="rm"></p><p id="ru" hidden></p><button class="go" id="rnext" hidden>Next rival</button><button class="go" id="ragain">Play again</button><button class="soft" id="rmenu">Menu</button></section>
-<section id="s-pause" hidden><h1 id="pt">Paused</h1><p id="pm"></p><button class="go" id="pgo">Resume</button><button class="soft" id="pq">Quit to menu</button></section>
+<section id="s-pause" hidden><h1 id="pt">Paused</h1><p id="pm"></p><button class="go" id="pgo">Resume</button><button class="soft" data-fs hidden>Full screen</button><button class="soft" id="pq">Quit to menu</button></section>
 </main>
 <a id="maker" href="https://huckleberryhamilton.github.io/#odd" aria-label="Made by E.M.A.I. Back to all games"><img src="emai-logo.jpg" alt="E.M.A.I logo: a pastel robot kitten with one glowing eye" width="320" height="320"></a>
 <script>
@@ -82,4 +86,5 @@ addEventListener('error',()=>{const l=document.getElementById('load');if(l)l.tex
 </script>
 <script src="three.min.js"></script>
 <script src="sim.js?v=2"></script><script src="link.js?v=2"></script><script src="net.js?v=2"></script><script src="view.js?v=2"></script><script src="main.js?v=2"></script>
+<script src="fullscreen.js?v=1"></script>
 </body></html>
