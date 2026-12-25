@@ -8,9 +8,9 @@
     "start": "node server.js",
     "dev": "node server.js",
     "build": "node scripts/migrate.mjs",
-    "test": "node --test --test-concurrency=1 test/bugs.test.js test/duel.test.js test/server.test.js test/cors.test.js test/origin.test.js test/link.test.js test/netclient.test.js test/ops.test.js test/browser.test.js",
-    "test:server": "node --test --test-concurrency=1 test/bugs.test.js test/duel.test.js test/server.test.js test/cors.test.js test/origin.test.js test/link.test.js test/netclient.test.js test/ops.test.js",
-    "test:nodeps": "node --test --test-concurrency=1 test/bugs.test.js test/origin.test.js test/link.test.js test/netclient.test.js test/ops.test.js"
+    "test": "node --test --test-concurrency=1 test/bugs.test.js test/content.test.js test/duel.test.js test/server.test.js test/cors.test.js test/origin.test.js test/link.test.js test/netclient.test.js test/ops.test.js test/browser.test.js",
+    "test:server": "node --test --test-concurrency=1 test/bugs.test.js test/content.test.js test/duel.test.js test/server.test.js test/cors.test.js test/origin.test.js test/link.test.js test/netclient.test.js test/ops.test.js",
+    "test:nodeps": "node --test --test-concurrency=1 test/bugs.test.js test/content.test.js test/origin.test.js test/link.test.js test/netclient.test.js test/ops.test.js"
   },
   "engines": {
     "node": ">=20"

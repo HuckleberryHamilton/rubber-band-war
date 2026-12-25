@@ -37,13 +37,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ff8a3c;outline-offse
 #btns button{width:48px;height:48px;border-radius:14px;background:#0a1540b8;color:#fff;display:grid;place-items:center}#btns svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #ban{position:absolute;top:30%;left:50%;transform:translateX(-50%);background:#fff;color:var(--ink);font-size:42px;line-height:1;padding:16px 28px;border-radius:22px;white-space:nowrap;box-shadow:0 6px 0 #0a154066}
 #say{position:absolute;top:44%;left:0;right:0;text-align:center;font-size:36px;line-height:1;text-shadow:0 3px 0 #0a1540,0 0 12px #0a1540aa}#say.pop{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.5)}}
-#hint,#boo{position:absolute;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:99px;font-weight:700;font-size:15px;white-space:nowrap;color:var(--ink)}#hint{bottom:10px;background:#fff}#boo{top:78px}
+#hint,#boo{position:absolute;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:20px;font-weight:700;font-size:15px;line-height:1.25;text-align:center;width:max-content;max-width:calc(100% - 24px);color:var(--ink)}#hint{bottom:10px;background:#fff}#boo{top:78px}
+#wind{position:absolute;top:78px;left:max(10px,calc(50% - 256px));background:#0a1540b8;border-radius:14px;padding:5px 12px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}#wind svg{width:44px;height:20px;fill:none;stroke:#ffe066;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <div id="flash"></div>
 <div id="hud" hidden>
 <div class="who" id="w0"><b id="n0"></b><div id="p0"></div></div><div class="who" id="w1"><b id="n1"></b><div id="p1"></div></div>
 <div id="btns"><button id="bpause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bsnd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M17 8.5q3 3.5 0 7"/><path id="mute" d="M17 9l4 6M21 9l-4 6"/></svg></button></div>
-<div id="boo" hidden></div><div id="ban" hidden></div><div id="say" aria-live="polite"></div><div id="hint" hidden></div>
+<div id="wind" hidden><span>Wind</span><svg id="wa" viewBox="0 0 44 20" aria-hidden="true"><path d="M3 10h34M28 3l9 7-9 7"/></svg></div><div id="boo" hidden></div><div id="ban" hidden></div><div id="say" aria-live="polite"></div><div id="hint" hidden></div>
 </div>
 <style>
 #sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:440px;max-height:72%;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:26px 26px 0 0;padding:20px 18px 22px;box-shadow:0 -6px 40px #0a154066}
@@ -55,7 +56,7 @@ h1{font-size:40px;line-height:1;margin:0 0 6px}h2{font-size:30px;line-height:1.0
 .soft{height:50px;border-radius:16px;background:var(--soft);font-weight:700}button:disabled{opacity:.5;cursor:default}
 .two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rows{display:grid;gap:7px}
 .row{display:flex;align-items:center;gap:12px;text-align:left;min-height:58px;padding:8px 14px;border-radius:16px;background:var(--soft)}.row.now{background:#ffe08a}.row em{margin-left:auto;font-style:normal;font-weight:700;font-size:14px;flex:none}
-.tx b,.tx small{display:block}.tx small{font-size:14px;line-height:1.25}.sw{display:block;flex:none;width:28px;height:38px;border-radius:8px;box-shadow:inset 0 0 0 1px #14224f22}
+.tx b,.tx small{display:block}.opt small{font-size:13px;line-height:1.1}.rows h3{font:400 22px "Lilita One",Rubik,sans-serif;margin:10px 0 0}.tx .dk{font-weight:700;color:#3d55b5}#tt{font-size:15px}.tx small{font-size:14px;line-height:1.25}.sw{display:block;flex:none;width:28px;height:38px;border-radius:8px;box-shadow:inset 0 0 0 1px #14224f22}
 .opts{display:flex;flex-wrap:wrap;gap:7px}.opt{min-height:46px;min-width:46px;padding:5px 12px;border-radius:14px;background:var(--soft);display:grid;place-items:center;text-align:left}.opt[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}#gc .opt{padding:4px 8px}#gb{display:grid}#gb .opt{place-items:center start}
 input{height:48px;border-radius:14px;background:var(--soft);padding:0 14px;width:100%;user-select:text;-webkit-user-select:text}label{font-weight:700;font-size:15px}
 #codeform{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px}#ncode{font:400 60px/1 "Lilita One",Rubik,sans-serif;text-align:center;letter-spacing:.12em;user-select:text;-webkit-user-select:text}
@@ -65,9 +66,9 @@ input{height:48px;border-radius:14px;background:var(--soft);padding:0 14px;width
 <main id="sheet">
 <section id="s-home"><h1>Rubber band war</h1><div class="top"><p id="hl"></p><button class="share" id="hshare" type="button">Share</button></div><button class="go" id="hplay">Fight</button><button class="soft" data-go="online">Online duel</button><div class="two"><button class="soft" data-go="ladder">Ladder</button><button class="soft" data-go="quick">Bots</button><button class="soft" data-go="gear">Gear</button></div></section>
 <section id="s-ladder" hidden><div class="top"><h2>The ladder</h2><button data-go="home">Back</button></div><div class="rows" id="lad"></div></section>
-<section id="s-quick" hidden><div class="top"><h2>Bots</h2><button data-go="home">Back</button></div><div class="rows" id="lvs"></div></section>
+<section id="s-quick" hidden><div class="top"><h2>Bots</h2><button data-go="home">Back</button></div><label>Desk</label><div class="opts" id="tb"></div><p id="tt"></p><div class="rows" id="lvs"></div></section>
 <section id="s-online" hidden><div class="top"><h2>Online duel</h2><button data-go="home">Back</button></div><p id="nt"></p><div id="ncode" hidden></div><div id="nshare" hidden><button class="share" id="nsharebtn" type="button">Share invite link</button><span id="nshareok" hidden>Invite link copied</span></div><div class="rows" id="nb"></div><form id="codeform"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" aria-label="Duel code"><button class="soft">Join</button></form><p id="nr"></p></section>
-<section id="s-gear" hidden><div class="top"><h2>Gear</h2><button data-go="home">Done</button></div><label for="nm">Name shown online</label><input id="nm" maxlength="12" autocomplete="off"><label>Eraser</label><div class="opts" id="gc"></div><label>Hat</label><div class="opts" id="gh"></div><label>Band</label><div class="opts" id="gb"></div><p>Win on the ladder to unlock more.</p></section>
+<section id="s-gear" hidden><div class="top"><h2>Gear</h2><button data-go="home">Done</button></div><label for="nm">Name shown online</label><input id="nm" maxlength="12" autocomplete="off"><label>Eraser</label><div class="opts" id="gs"></div><label>Color</label><div class="opts" id="gc"></div><label>Hat</label><div class="opts" id="gh"></div><label>Band</label><div class="opts" id="gb"></div><p>Win on the ladder to unlock more.</p></section>
 <section id="s-result" hidden><h1 id="rt"></h1><p id="rm"></p><p id="ru" hidden></p><button class="go" id="rnext" hidden>Next rival</button><button class="go" id="ragain">Play again</button><button class="soft" id="rmenu">Menu</button></section>
 <section id="s-pause" hidden><h1 id="pt">Paused</h1><p id="pm"></p><button class="go" id="pgo">Resume</button><button class="soft" id="pq">Quit to menu</button></section>
 </main>
@@ -76,9 +77,9 @@ input{height:48px;border-radius:14px;background:var(--soft);padding:0 14px;width
 // Shared by every file: saved settings and the player's gear.
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('rbw-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('rbw-'+k,JSON.stringify(v))}catch{}}};
-const gear={name:'',col:'pink',hat:'headband',band:'classic',...store.get('gear',{})};
+const gear={name:'',col:'pink',hat:'headband',band:'classic',shape:'block',...store.get('gear',{})};
 addEventListener('error',()=>{const l=document.getElementById('load');if(l)l.textContent='The 3D view could not start here. Try reloading, or open the page in another browser.'});
 </script>
 <script src="three.min.js"></script>
-<script src="sim.js"></script><script src="link.js"></script><script src="net.js"></script><script src="view.js"></script><script src="main.js"></script>
+<script src="sim.js?v=2"></script><script src="link.js?v=2"></script><script src="net.js?v=2"></script><script src="view.js?v=2"></script><script src="main.js?v=2"></script>
 </body></html>

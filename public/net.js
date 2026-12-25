@@ -10,7 +10,7 @@ const net={
  m:1,lost:0,foeLost:0,shots:[],n:0,seen:new Set,last:0,tick:0,k:0,info:null,on:()=>{},
  token:'',slot:0,ws:null,http:false,pending:new Map,nonce:0,eventAck:0,seenShots:new Set,
  joinUntil:0,joinTimer:0,away:false,snapshot:null,wantRematch:false,resultWait:null,
- gear(){return{name:gear.name.slice(0,12),col:gear.col,hat:gear.hat,band:gear.band}},
+ gear(){return{name:gear.name.slice(0,12),col:gear.col,hat:gear.hat,band:gear.band,shape:gear.shape}},
  async init(){
   if(this.starting)return;this.starting=true;
   try{await this.start()}finally{this.starting=false}
@@ -137,7 +137,7 @@ const net={
  matchedFrom(room){
   if(this.state==='matched'&&this.foe)return;
   const foe=room.foe||{};
-  this.info={name:String(foe.name||'Rival').slice(0,12),col:foe.col||'yellow',hat:foe.hat||'none',band:foe.band&&foe.band!=='smash'?foe.band:'classic'};
+  this.info={name:String(foe.name||'Rival').slice(0,12),col:foe.col||'yellow',hat:foe.hat||'none',shape:foe.shape||'block',band:foe.band&&foe.band!=='smash'?foe.band:'classic'};
   this.foe=true;this.quick=false;this.host=room.you?.slot===0;this.reset();this.set('matched');
  },
  applyRoom(room){
