@@ -20,7 +20,9 @@ button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;touch-act
 button:focus-visible,input:focus-visible{outline:3px solid #ff8a3c;outline-offset:2px}
 [hidden]{display:none!important}h1,h2,#ban,#say,.go{font-family:"Lilita One",Rubik,sans-serif;font-weight:400}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><style>/* maker logo: back to this game's tab on the landing page */a#maker{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));z-index:1;line-height:0;border-radius:14px;pointer-events:auto;touch-action:manipulation}a#maker img{display:block;width:80px;height:80px;max-width:none;border-radius:14px;box-shadow:0 0 0 2px #8fefe2,0 0 16px rgba(143,239,226,.55)}a#maker:focus-visible{outline:3px solid #fff;outline-offset:2px}</style>
+<style>#sheet[hidden]~a#maker,#sheet:has(#s-home[hidden])~a#maker{display:none}</style>
+</head><body>
 <canvas id="c" aria-label="3D rubber band duel"></canvas><canvas id="pad" aria-label="Thumb control. Arrow keys dodge and duck. Hold Space, Enter, or Arrow Up to fire."></canvas>
 <p id="load" style="position:fixed;inset:45% 16px auto;text-align:center;color:#fff;margin:0">Setting up the desk…</p>
 <style>
@@ -69,6 +71,7 @@ input{height:48px;border-radius:14px;background:var(--soft);padding:0 14px;width
 <section id="s-result" hidden><h1 id="rt"></h1><p id="rm"></p><p id="ru" hidden></p><button class="go" id="rnext" hidden>Next rival</button><button class="go" id="ragain">Play again</button><button class="soft" id="rmenu">Menu</button></section>
 <section id="s-pause" hidden><h1 id="pt">Paused</h1><p id="pm"></p><button class="go" id="pgo">Resume</button><button class="soft" id="pq">Quit to menu</button></section>
 </main>
+<a id="maker" href="https://huckleberryhamilton.github.io/#odd" aria-label="Made by E.M.A.I. Back to all games"><img src="emai-logo.jpg" alt="E.M.A.I logo: a pastel robot kitten with one glowing eye" width="320" height="320"></a>
 <script>
 // Shared by every file: saved settings and the player's gear.
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
