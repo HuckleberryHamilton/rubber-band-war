@@ -1,5 +1,5 @@
 // Co-op rooms (lib/coop.js) on /coop: a host opens a room, guests join with
-// the code, and messages pass between them. The duel socket on /ws keeps working.
+// the code, the host lets each one in, and messages pass between them. The duel socket on /ws keeps working.
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -54,15 +54,33 @@ function client(path = "/coop", origin = PAGES) {
   };
 }
 
+// a guest asks with the code and the host lets them in
+async function joinVia(host, code, name, hello) {
+  const g = client(); await g.open;
+  g.send({ t: "join", game: "farvoid", code, name, hello });
+  await g.next("wait");
+  const ask = await host.next("ask");
+  host.send({ t: "admit", id: ask.id });
+  const room = await g.next("room");
+  return { g, room, ask };
+}
+
 test("host opens a room, a guest joins, and messages pass both ways", async () => {
   const host = client(); await host.open;
   host.send({ t: "host", game: "farvoid", name: "Ham" });
   const room = await host.next("room");
-  assert.match(room.code, /^[a-z2-9]{4}$/);
+  assert.match(room.code, /^[a-z2-9]{6}$/);
   assert.equal(room.slot, 0);
 
   const guest = client(); await guest.open;
   guest.send({ t: "join", game: "farvoid", code: room.code.toUpperCase(), name: "Rae", hello: { kit: { gun: 3 } } });
+  assert.equal((await guest.next("wait")).host, "Ham");
+  const ask = await host.next("ask");
+  assert.equal(ask.name, "Rae");
+  // nothing reaches a guest before the host lets them in
+  host.send({ t: "state", s: { early: 1 } });
+  await assert.rejects(guest.next("state", 300));
+  host.send({ t: "admit", id: ask.id });
   const mine = await guest.next("room");
   assert.equal(mine.slot, 1);
   assert.equal(mine.host, "Ham");
@@ -80,9 +98,8 @@ test("host opens a room, a guest joins, and messages pass both ways", async () =
   assert.equal((await guest.next("to")).m.say, "hi");
 
   // a guest cannot send state to others
-  const third = client(); await third.open;
-  third.send({ t: "join", game: "farvoid", code: room.code, name: "Jo" });
-  assert.equal((await third.next("room")).slot, 2);
+  const { g: third, room: r3 } = await joinVia(host, room.code, "Jo");
+  assert.equal(r3.slot, 2);
   guest.send({ t: "state", s: { fake: 1 } });
   await assert.rejects(third.next("state", 400));
 
@@ -98,11 +115,11 @@ test("a room holds four players and wrong codes are refused", async () => {
   host.send({ t: "host", game: "farvoid", name: "H" });
   const { code } = await host.next("room");
   const gs = [];
-  for (let i = 0; i < 3; i++) { const g = client(); await g.open; g.send({ t: "join", game: "farvoid", code, name: "G" + i }); assert.equal((await g.next("room")).slot, i + 1); gs.push(g); }
+  for (let i = 0; i < 3; i++) { const { g, room } = await joinVia(host, code, "G" + i); assert.equal(room.slot, i + 1); gs.push(g); }
   const late = client(); await late.open;
   late.send({ t: "join", game: "farvoid", code, name: "Late" });
   assert.equal((await late.next("error")).code, "full");
-  late.send({ t: "join", game: "farvoid", code: "zzzz" === code ? "yyyy" : "zzzz", name: "X" });
+  late.send({ t: "join", game: "farvoid", code: "zzzzzz" === code ? "yyyyyy" : "zzzzzz", name: "X" });
   assert.equal((await late.next("error")).code, "none");
   for (const c of [host, late, ...gs]) c.close();
 });
@@ -111,9 +128,7 @@ test("a dropped guest can come back with its token", async () => {
   const host = client(); await host.open;
   host.send({ t: "host", game: "farvoid", name: "H" });
   const { code } = await host.next("room");
-  const g = client(); await g.open;
-  g.send({ t: "join", game: "farvoid", code, name: "G" });
-  const { token } = await g.next("room");
+  const { g, room: { token } } = await joinVia(host, code, "G");
   g.ws.terminate();
   assert.equal((await host.next("away")).slot, 1);
   const g2 = client(); await g2.open;
@@ -140,4 +155,31 @@ test("other pages may not open a co-op socket, and /ws still serves duels", asyn
   await assert.rejects(new Promise((res, rej) => { other.once("open", res); other.once("error", rej); }));
   const h = await (await fetch(`${base}/api/health`)).json();
   assert.equal(typeof h.coop.rooms, "number");
+});
+
+test("the host can say no, and a guest who gives up is taken off the list", async () => {
+  const host = client(); await host.open;
+  host.send({ t: "host", game: "farvoid", name: "H" });
+  const { code } = await host.next("room");
+  const g = client(); await g.open;
+  g.send({ t: "join", game: "farvoid", code, name: "Stranger" });
+  await g.next("wait");
+  const ask = await host.next("ask");
+  host.send({ t: "deny", id: ask.id });
+  assert.equal((await g.next("error")).code, "denied");
+  // a second ask, then the guest closes the page before an answer
+  const g2 = client(); await g2.open;
+  g2.send({ t: "join", game: "farvoid", code, name: "Quitter" });
+  const ask2 = await host.next("ask");
+  g2.ws.terminate();
+  assert.equal((await host.next("askGone")).id, ask2.id);
+  host.send({ t: "admit", id: ask2.id }); // too late: nothing happens
+  await assert.rejects(host.next("joined", 300));
+  // a waiting guest cannot send controls to the host
+  const g3 = client(); await g3.open;
+  g3.send({ t: "join", game: "farvoid", code, name: "Pushy" });
+  await g3.next("wait");
+  g3.send({ t: "in", x: 1, z: 1 });
+  await assert.rejects(host.next("in", 300));
+  for (const c of [host, g, g3]) c.close();
 });
