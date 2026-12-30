@@ -29,6 +29,10 @@ Duels go through the duel server's `/api/duel`, with WebSocket on `/ws` when it 
 
 When `server.js` serves the page, the duel server is the page's own address. On GitHub Pages the page reads the server's current address from `server.json` on the `play-link` branch (`public/link.js`), which the PC hosting duels keeps up to date.
 
+## Co-op rooms for other games
+
+The same server links players for co-op games on the site, starting with Farvoid VII. The host's browser runs the game; the server only passes messages: the host opens a room on the `/coop` WebSocket and gets a 4-character code, up to three guests join with it, the host's state goes to every guest and each guest's controls go to the host. Rooms live in memory, and a dropped player has 20 seconds to come back. See `lib/coop.js` and `test/coop.test.js`.
+
 ## Putting it online
 
 The game page is published to GitHub Pages on every push to `main`. Online duels are served from a Windows PC through a free Cloudflare quick tunnel: see [WINDOWSSERV/README.md](WINDOWSSERV/README.md). [HANDOFF.md](HANDOFF.md) is the plan this was built from, plus the phone checklist.
