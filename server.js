@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { handleDuel } from "./lib/http.js";
 import { handleOp, sweep } from "./lib/duel.js";
+import { coopMessage, coopClosed, coopStats } from "./lib/coop.js";
 import { closeDb } from "./lib/db.js";
 import { parseAllowed, originAllowed, corsHeaders } from "./lib/origin.js";
 
@@ -118,7 +119,7 @@ async function handleRequest(req, res) {
       body: req.method === "GET" || req.method === "HEAD" ? undefined : body,
     });
     const response = url.pathname === "/api/health"
-      ? new Response(JSON.stringify({ ok: true, app: "rubber-band-war", build: BUILD, pid: process.pid }), { headers: { "content-type": "application/json", "cache-control": "no-store" } })
+      ? new Response(JSON.stringify({ ok: true, app: "rubber-band-war", build: BUILD, pid: process.pid, coop: coopStats() }), { headers: { "content-type": "application/json", "cache-control": "no-store" } })
       : await handleDuel(request);
     res.writeHead(response.status, { ...Object.fromEntries(response.headers), ...cors });
     res.end(Buffer.from(await response.arrayBuffer()));
@@ -138,10 +139,33 @@ const server = createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({
-  server,
-  path: "/ws",
+  noServer: true,
   maxPayload: MAX_BODY,
   verifyClient: ({ origin }) => originAllowed(origin, allowed),
+});
+// Co-op rooms for the site's other games (lib/coop.js). The host's game sends
+// its whole state a few times a second, so messages may be larger than a duel's.
+const coop = new WebSocketServer({
+  noServer: true,
+  maxPayload: 96 * 1024,
+  verifyClient: ({ origin }) => originAllowed(origin, allowed),
+});
+// Two socket servers on one port: send each upgrade to the one for its path.
+server.on("upgrade", (req, socket, head) => {
+  let path = "";
+  try { path = new URL(req.url || "/", "http://local").pathname; } catch {}
+  const target = path === "/ws" ? wss : path === "/coop" ? coop : null;
+  if (!target) { socket.on("error", () => {}); socket.end("HTTP/1.1 400 Bad Request\r\n\r\n"); return; }
+  target.handleUpgrade(req, socket, head, (ws) => target.emit("connection", ws, req));
+});
+coop.on("connection", (socket) => {
+  socket.isAlive = true;
+  socket.on("error", (error) => { console.error("coop socket error", error?.message || error); });
+  socket.on("pong", () => { socket.isAlive = true; });
+  socket.on("message", (raw) => {
+    try { coopMessage(socket, raw); } catch (error) { console.error("coop error", error?.message || error); }
+  });
+  socket.on("close", () => { try { coopClosed(socket); } catch {} });
 });
 wss.on("connection", (socket) => {
   socket.isAlive = true;
@@ -166,7 +190,7 @@ wss.on("connection", (socket) => {
 });
 
 const heartbeat = setInterval(() => {
-  for (const socket of wss.clients) {
+  for (const socket of [...wss.clients, ...coop.clients]) {
     if (!socket.isAlive) {
       socket.terminate();
       continue;
@@ -194,8 +218,9 @@ function shutdown() {
   clearInterval(heartbeat);
   clearInterval(sweeper);
   if (stopWatch) clearInterval(stopWatch);
-  for (const socket of wss.clients) socket.terminate();
+  for (const socket of [...wss.clients, ...coop.clients]) socket.terminate();
   wss.close();
+  coop.close();
   // open sockets would keep server.close waiting: give it a moment, then go
   const done = () => closeDb().finally(() => process.exit(0));
   const late = setTimeout(done, 3000);
