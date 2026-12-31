@@ -26,6 +26,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #ff8a3c;outline-offse
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><style>/* maker logo: back to this game's tab on the landing page */a#maker{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));z-index:1;line-height:0;border-radius:14px;pointer-events:auto;touch-action:manipulation}a#maker img{display:block;width:80px;height:80px;max-width:none;border-radius:14px;box-shadow:0 0 0 2px #8fefe2,0 0 16px rgba(143,239,226,.55)}a#maker:focus-visible{outline:3px solid #fff;outline-offset:2px}</style>
 <style>#sheet[hidden]~a#maker,#sheet:has(#s-home[hidden])~a#maker{display:none}</style>
+<style>/* full screen button, Home Screen steps and rev tag */
+#s-home #rev{font-size:12px;opacity:.6;text-align:center;margin:0 0 -10px!important}#s-home .top{flex-wrap:wrap}
+</style>
 </head><body>
 <canvas id="c" aria-label="3D rubber band duel"></canvas><canvas id="pad" aria-label="Thumb control. Arrow keys dodge and duck. Hold Space, Enter, or Arrow Up to fire."></canvas>
 <p id="load" style="position:fixed;inset:45% 16px auto;text-align:center;color:#fff;margin:0">Setting up the desk…</p>
@@ -68,7 +71,7 @@ input{height:48px;border-radius:14px;background:var(--soft);padding:0 14px;width
 .share{height:44px;padding:0 14px;border-radius:14px;background:var(--soft);font-weight:700}
 </style>
 <main id="sheet">
-<section id="s-home"><h1>Rubber band war</h1><div class="top"><p id="hl"></p><button class="share" id="hshare" type="button">Share</button></div><button class="go" id="hplay">Fight</button><button class="soft" data-go="online">Online duel</button><div class="two"><button class="soft" data-go="ladder">Ladder</button><button class="soft" data-go="quick">Bots</button><button class="soft" data-go="gear">Gear</button></div></section>
+<section id="s-home"><h1>Rubber band war</h1><div class="top"><p id="hl"></p><button class="share" id="hshare" type="button">Share</button></div><button class="go" id="hplay">Fight</button><button class="soft" data-go="online">Online duel</button><div class="two"><button class="soft" data-go="ladder">Ladder</button><button class="soft" data-go="quick">Bots</button><button class="soft" data-go="gear">Gear</button></div><button class="soft" data-fs hidden>Full screen</button><p id="rev">rev 8</p></section>
 <section id="s-ladder" hidden><div class="top"><h2>The ladder</h2><button data-go="home">Back</button></div><div class="rows" id="lad"></div></section>
 <section id="s-quick" hidden><div class="top"><h2>Bots</h2><button data-go="home">Back</button></div><label>Desk</label><div class="opts" id="tb"></div><p id="tt"></p><div class="rows" id="lvs"></div></section>
 <section id="s-online" hidden><div class="top"><h2>Online duel</h2><button data-go="home">Back</button></div><p id="nt"></p><div id="ncode" hidden></div><div id="nshare" hidden><button class="share" id="nsharebtn" type="button">Share invite link</button><span id="nshareok" hidden>Invite link copied</span></div><div class="rows" id="nb"></div><form id="codeform"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" aria-label="Duel code"><button class="soft">Join</button></form><p id="nr"></p></section>
