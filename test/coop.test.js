@@ -183,3 +183,18 @@ test("the host can say no, and a guest who gives up is taken off the list", asyn
   await assert.rejects(host.next("in", 300));
   for (const c of [host, g, g3]) c.close();
 });
+
+test("The Last Tower Lite has rooms of its own, and one game's code does not open another's", async () => {
+  const host = client(); await host.open;
+  host.send({ t: "host", game: "lasttower", name: "Keeper" });
+  const room = await host.next("room");
+  assert.equal(room.game, "lasttower");
+  const g = client(); await g.open;
+  g.send({ t: "join", game: "farvoid", code: room.code, name: "Lost" });
+  assert.equal((await g.next("error")).code, "none");
+  g.send({ t: "join", game: "lasttower", code: room.code, name: "Pal", hello: { cls: "mage" } });
+  host.send({ t: "admit", id: (await host.next("ask")).id });
+  assert.equal((await g.next("room")).slot, 1);
+  assert.equal((await host.next("joined")).hello.cls, "mage");
+  for (const c of [host, g]) c.close();
+});
